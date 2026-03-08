@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Дворовая лига</title>
+
+<style>
+
+body{
+background:#0b1c3a;
+color:white;
+font-family:Arial;
+margin:15px;
+}
+
+h1{color:#ff3b3b}
+
+table{
+border-collapse:collapse;
+width:100%;
+font-size:14px;
+margin-bottom:20px;
+}
+
+th,td{
+border:1px solid #444;
+padding:5px;
+text-align:center;
+}
+
+th{
+background:#162d5f;
+}
+
+button{
+background:#ff3b3b;
+color:white;
+border:none;
+padding:4px 6px;
+cursor:pointer;
+border-radius:4px;
+}
+
+.score{
+font-size:28px;
+margin:10px 0;
+}
+
+.red{color:#ff3b3b}
+.yellow{color:#ffd500}
+.lime{color:#a8ff00}
+.green{color:#00ff66}
+
+.mvp{
+color:#00aaff;
+font-size:18px;
+margin-bottom:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>⚽ Дворовая футбольная лига</h1>
+
+<div class="score" id="score"></div>
+
+<button onclick="finishMatch()">Закончить матч</button>
+<button onclick="reset()">Сброс</button>
+
+<h2>MVP</h2>
+<div class="mvp" id="mvp"></div>
+
+<h2>Таблица команд</h2>
+
+<table>
+<tr>
+<th>Команда</th>
+<th>И</th>
+<th>В</th>
+<th>Н</th>
+<th>П</th>
+<th>О</th>
+</tr>
+
+<tr>
+<td>Panorama</td>
+<td id="p_games">0</td>
+<td id="p_w">0</td>
+<td id="p_d">0</td>
+<td id="p_l">0</td>
+<td id="p_pts">0</td>
+</tr>
+
+<tr>
+<td>Bolok</td>
+<td id="b_games">0</td>
+<td id="b_w">0</td>
+<td id="b_d">0</td>
+<td id="b_l">0</td>
+<td id="b_pts">0</td>
+</tr>
+
+</table>
+
+<h2>Игроки</h2>
+
+<table id="players"></table>
+
+<h2>Бомбардиры</h2>
+
+<table id="scorers"></table>
+
+<script>
+
+let players=[
+"Веретельник И.","Аверин А.","Литвинов О.","Глуховеря А.","Веретельник Л.","Литвин Д.","Литвин Т.","Алексей",
+"Кулик П.","Елисей","Тузов П.","Улиска Д.","Ульяненко М.","Кобяков С.","Ткач М.","Герман"
+]
+
+let data=JSON.parse(localStorage.getItem("yardLeague"))
+
+if(!data){
+
+data={
+scoreA:0,
+scoreB:0,
+teams:{
+Panorama:{g:0,w:0,d:0,l:0,p:0},
+Bolok:{g:0,w:0,d:0,l:0,p:0}
+},
+players:{}
+}
+
+players.forEach(p=>{
+data.players[p]={
+rating:6,
+season:6,
+goals:0,
+matches:0
+}
+})
+
+}
+
+function color(r){
+
+if(r<6)return"red"
+if(r<7)return"yellow"
+if(r<8)return"lime"
+return"green"
+
+}
+
+function drawScore(){
+document.getElementById("score").innerHTML=
+"Panorama "+data.scoreA+" : "+data.scoreB+" Bolok"
+}
+
+function drawPlayers(){
+
+let html=`
+<tr>
+<th>Игрок</th>
+<th>Матч</th>
+<th>Сезон</th>
+<th>Голы</th>
+<th>⚽</th>
+<th>Привоз</th>
+</tr>
+`
+
+for(let p in data.players){
+
+let pl=data.players[p]
+
+html+=`
+<tr>
+<td>${p}</td>
+<td class="${color(pl.rating)}">${pl.rating.toFixed(1)}</td>
+<td>${pl.season.toFixed(2)}</td>
+<td>${pl.goals}</td>
+<td><button onclick="goal('${p}')">⚽</button></td>
+<td><button onclick="mistake('${p}')">-0.2</button></td>
+</tr>
+`
+}
+
+document.getElementById("players").innerHTML=html
+
+}
+
+function drawScorers(){
+
+let arr=[]
+
+for(let p in data.players){
+arr.push({name:p,g:data.players[p].goals})
+}
+
+arr.sort((a,b)=>b.g-a.g)
+
+let html="<tr><th>Игрок</th><th>Голы</th></tr>"
+
+arr.forEach(p=>{
+if(p.g>0)
+html+=`<tr><td>${p.name}</td><td>${p.g}</td></tr>`
+})
+
+document.getElementById("scorers").innerHTML=html
+
+}
+
+function goal(player){
+
+let team=prompt("Panorama или Bolok")
+
+if(team=="Panorama")data.scoreA++
+if(team=="Bolok")data.scoreB++
+
+let pl=data.players[player]
+
+pl.goals++
+pl.rating=Math.min(10,pl.rating+0.4)
+
+update()
+}
+
+function mistake(player){
+
+data.players[player].rating-=0.2
+update()
+
+}
+
+function mvp(){
+
+let best=""
+let bestScore=0
+
+for(let p in data.players){
+
+let pl=data.players[p]
+let score=pl.goals*2+pl.rating
+
+if(score>bestScore){
+bestScore=score
+best=p
+}
+
+}
+
+document.getElementById("mvp").innerHTML=best
+}
+
+function finishMatch(){
+
+let t=data.teams
+
+t.Panorama.g++
+t.Bolok.g++
+
+if(data.scoreA>data.scoreB){
+t.Panorama.w++
+t.Bolok.l++
+t.Panorama.p+=3
+}
+
+else if(data.scoreA<data.scoreB){
+t.Bolok.w++
+t.Panorama.l++
+t.Bolok.p+=3
+}
+
+else{
+t.Panorama.d++
+t.Bolok.d++
+t.Panorama.p++
+t.Bolok.p++
+}
+
+for(let p in data.players){
+
+let pl=data.players[p]
+
+pl.matches++
+
+pl.season=((pl.season*(pl.matches-1))+pl.rating)/pl.matches
+
+pl.rating=6
+
+}
+
+data.scoreA=0
+data.scoreB=0
+
+update()
+
+}
+
+function drawTeams(){
+
+let t=data.teams
+
+p_games.innerText=t.Panorama.g
+p_w.innerText=t.Panorama.w
+p_d.innerText=t.Panorama.d
+p_l.innerText=t.Panorama.l
+p_pts.innerText=t.Panorama.p
+
+b_games.innerText=t.Bolok.g
+b_w.innerText=t.Bolok.w
+b_d.innerText=t.Bolok.d
+b_l.innerText=t.Bolok.l
+b_pts.innerText=t.Bolok.p
+
+}
+
+function reset(){
+
+localStorage.removeItem("yardLeague")
+location.reload()
+
+}
+
+function update(){
+
+drawScore()
+drawPlayers()
+drawScorers()
+drawTeams()
+mvp()
+
+localStorage.setItem("yardLeague",JSON.stringify(data))
+
+}
+
+update()
+
+</script>
+
+</body>
+</html>
